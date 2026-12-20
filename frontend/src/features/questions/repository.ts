@@ -1,13 +1,14 @@
 import { mockQuestions } from "./mockData";
 import { createId } from "./ids";
+import { HttpQuestionRepository } from "./httpRepository";
 import type { Question, ValidatedQuestionDraft } from "./types";
 
 /**
  * The persistence seam of the whole app.
  *
- * Components only ever talk to this interface. Milestone 1 runs it in memory;
- * Milestone 2 will add an HttpQuestionRepository with the same methods that
- * calls the Spring Boot API — no component changes required.
+ * Components only ever talk to this interface. Milestone 3 swaps the in-memory
+ * implementation for HttpQuestionRepository, which calls the Spring Boot API —
+ * same methods, no component changes required.
  *
  * Every method is async on purpose: swapping implementations later must not
  * change any call site.
@@ -25,8 +26,11 @@ export interface QuestionRepository {
 }
 
 /**
- * Small artificial latency so loading states are genuinely observable in the
- * prototype. Tests construct the repository with 0 ms instead.
+ * Kept for tests and for offline UI work: seeds itself from mockData and keeps
+ * everything in a Map. The app itself no longer uses it.
+ *
+ * Small artificial latency so loading states are genuinely observable. Tests
+ * construct the repository with 0 ms instead.
  */
 const DEFAULT_DELAY_MS = 200;
 
@@ -104,8 +108,8 @@ export class InMemoryQuestionRepository implements QuestionRepository {
 }
 
 /**
- * The instance the app uses. Module-level so data survives client-side
- * navigation between pages. Known mock limitation: a full page reload
- * re-creates the store from seed data — real persistence arrives in M2.
+ * The instance the app uses: the Spring Boot API over HTTP, so questions
+ * survive reloads, restarts and machines. Set NEXT_PUBLIC_API_URL to point at
+ * a different host (it defaults to http://localhost:8080).
  */
-export const questionRepository: QuestionRepository = new InMemoryQuestionRepository();
+export const questionRepository: QuestionRepository = new HttpQuestionRepository();

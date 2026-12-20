@@ -1,6 +1,7 @@
 package com.mcqbuilder.api.question;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -43,7 +44,7 @@ public class QuestionService {
 	@Transactional
 	public QuestionResponse create(QuestionRequest request) {
 		validate(request);
-		Instant now = Instant.now();
+		Instant now = now();
 		QuestionEntity entity = new QuestionEntity(UUID.randomUUID().toString(), now);
 		entity.setSourceType(SourceType.MANUAL);
 		apply(entity, request, now);
@@ -55,7 +56,7 @@ public class QuestionService {
 	public QuestionResponse update(String id, QuestionRequest request) {
 		validate(request);
 		QuestionEntity entity = find(id);
-		apply(entity, request, Instant.now());
+		apply(entity, request, now());
 
 		// Replace the option rows wholesale. The flush is required: the client
 		// reuses its option ids, so the INSERTs must not run before the DELETEs
@@ -71,6 +72,17 @@ public class QuestionService {
 	public void delete(String id) {
 		QuestionEntity entity = find(id);
 		repository.delete(entity);
+	}
+
+	/**
+	 * Current time, truncated to microseconds because that is the precision of
+	 * MySQL's DATETIME(6). Without the truncation the timestamp in a create or
+	 * update response (nanoseconds) would not equal the one a later GET returns
+	 * for the same row (microseconds), so clients would see a field that appears
+	 * to change on its own.
+	 */
+	private static Instant now() {
+		return Instant.now().truncatedTo(ChronoUnit.MICROS);
 	}
 
 	private QuestionEntity find(String id) {

@@ -109,9 +109,17 @@ class QuestionApiTest {
 		JsonNode created = objectMapper.readTree(json);
 		assertThat(created.get("createdAt").asText()).endsWith("Z");
 		String id = created.get("id").asText();
-		mockMvc.perform(get("/api/questions/{id}", id))
+		String body = mockMvc.perform(get("/api/questions/{id}", id))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.id").value(id));
+				.andExpect(jsonPath("$.id").value(id))
+				.andReturn().getResponse().getContentAsString();
+
+		// MySQL stores DATETIME(6), so the create response must already carry
+		// microsecond precision — otherwise the same timestamps would appear to
+		// change value on the next read (nanoseconds are silently truncated).
+		JsonNode fetched = objectMapper.readTree(body);
+		assertThat(fetched.get("createdAt").asText()).isEqualTo(created.get("createdAt").asText());
+		assertThat(fetched.get("updatedAt").asText()).isEqualTo(created.get("updatedAt").asText());
 	}
 
 	@Test
