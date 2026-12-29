@@ -37,6 +37,8 @@ you already run on 3306.
 ./scripts/dev-db.sh start      # start MySQL on 3307 (stop/status also work)
 cd backend && ./mvnw spring-boot:run
 ```
+//For Stopping the connected connections
+ ./scripts/dev-db.sh stop 
 
 The API then listens on <http://localhost:8080>; `GET /actuator/health`
 reports `{"status":"UP"}`.
